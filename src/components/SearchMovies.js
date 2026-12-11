@@ -1,16 +1,17 @@
 import { useDispatch } from 'react-redux'
 import { updateSearchModel } from '../utils/searchSlice'
 import './SearchMovies.scss'
-import { ai, suggestedMovies } from '../utils/geminaiSearchApi'
-import { useRef } from 'react'
+import { suggestedMovies } from '../utils/geminaiSearchApi'
+import { useRef, useState } from 'react'
 import axios from 'axios'
-import { API_OPTIONS } from '../utils/Constant'
+import { API_OPTIONS, tmdbUrl } from '../utils/Constant'
 import { addSuggestedMovies } from '../utils/suggestionSlice'
 import MovieSuggestionResult from './MovieSuggestionResult'
 
 const SearchMovies = (props) => {
     const dispatch = useDispatch()
     const movieRef = useRef()
+    const [searchError, setSearchError] = useState('')
     const closeMoviePopover = () => {
         //document.querySelector("body").style.overflow = 'auto'
         dispatch(updateSearchModel())
@@ -28,7 +29,7 @@ const SearchMovies = (props) => {
     const getSuggestionMovies = async(movieName) => {
         console.log(movieName, movieName)
             try{
-                const data = await axios(`https://api.themoviedb.org/3/search/movie?query=${movieName}&page=1`, API_OPTIONS)
+                const data = await axios(tmdbUrl('/search/movie', { query: movieName, page: 1 }), API_OPTIONS)
                 console.log(data, "data")
                 return data.data.results
                 //dispatch(addSuggestedMovies(json.results))
@@ -37,16 +38,17 @@ const SearchMovies = (props) => {
             }
     }
     const searchMoviesClick = async() => {
-        const inputRef = movieRef.current.value;
-        const Recommendation = await suggestedMovies(inputRef);
-        console.log(Recommendation, "reco")
-        const RecommendationLength = Recommendation ? Recommendation.split(",") : null;
-        let tmdbResult;
-        if(RecommendationLength.length > 0) {
-            const promiseArray = RecommendationLength.map((movie) => getSuggestionMovies(movie));
-            tmdbResult = await Promise.all(promiseArray)
-            console.log(tmdbResult, "tmdbResulrt")
-            dispatch(addSuggestedMovies({movieName:  RecommendationLength, movieResult: tmdbResult}))
+        setSearchError('')
+        try {
+            const inputRef = movieRef.current.value;
+            const recommendation = await suggestedMovies(inputRef);
+            const movieNames = recommendation ? recommendation.split(",").map((movie) => movie.trim()).filter(Boolean) : [];
+            if(movieNames.length > 0) {
+                const tmdbResult = await Promise.all(movieNames.map((movie) => getSuggestionMovies(movie)));
+                dispatch(addSuggestedMovies({movieName: movieNames, movieResult: tmdbResult}))
+            }
+        } catch (error) {
+            setSearchError(error.message || 'Unable to get movie recommendations. Please try again.')
         }
     }
     return (
@@ -57,6 +59,7 @@ const SearchMovies = (props) => {
                 <button className='btn movieSearchBtn' onClick={() => searchMoviesClick()}>Search</button>
                 
             </div>
+            {searchError && <p role="alert">{searchError}</p>}
             <MovieSuggestionResult />
         </div>
     )

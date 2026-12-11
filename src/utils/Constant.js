@@ -11,8 +11,13 @@ export const  API_OPTIONS= {
     method: 'GET',
     headers: {
       accept: 'application/json',
-      Authorization: `Bearer ${process.env.REACT_APP_TMDB_KEY}`
     }
   };
+export const tmdbUrl = (path, params = {}) => {
+  const url = new URL(path.replace(/^\/+/, ''), 'https://api.themoviedb.org/3/');
+  url.searchParams.set('api_key', process.env.REACT_APP_TMDB_KEY || '');
+  Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
+  return url.toString();
+};
 export const img_cdn_url = "https://image.tmdb.org/t/p/w400"
 export const geminaiKey = 'AIzaSyBrTW0JkPbwNOZGo00hk24wAecs2RUSeCM'

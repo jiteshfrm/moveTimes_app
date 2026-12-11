@@ -1,5 +1,15 @@
 # Getting Started with Create React App
 
+## Gemini movie recommendations
+
+Create `moveTimes_app/.env.local` and add your Gemini API key:
+
+```env
+REACT_APP_GEMINI_API_KEY=your_gemini_api_key
+```
+
+Restart `npm start` after changing the file. Create React App embeds `REACT_APP_*` values in the browser bundle, so use a restricted key and do not commit `.env.local`. For production, proxy Gemini requests through a backend to keep the key private.
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts
